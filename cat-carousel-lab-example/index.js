@@ -30,22 +30,22 @@ const getFavouritesBtn = document.getElementById("getFavouritesBtn");
  *  - Each option should display text equal to the name of the breed.
  * This function should execute immediately.
  */
-async function initialLoad() {
+ async function initialLoad() {
   try {
-    const response = await fetch("https://api.thecatapi.com/v1/breeds");
-    if (!response.ok) {
-      throw new Error("HTTP error! status: " + response.status);
-    }
-    const breeds = await response.json();
+    // const response = await fetch("https://api.thecatapi.com/v1/breeds"); //fetch
+    const response = await axios.get("/breeds");
+    const breeds = response.data;
+
     breeds.forEach((breed) => {
-      const options = document.createElement("option");
-      options.value = breed.id;
-      options.textContent = breed.name;
-      breedSelect.appendChild(options);
+      const option = document.createElement("option");
+      option.value = breed.id;
+      option.textContent = breed.name;
+      breedSelect.appendChild(option);
     });
-    handleBreedSelect(breeds[0].id)
+    // Load the first breed on initial load
+    handleBreedSelect(breeds[0].id);
   } catch (error) {
-    console.log("Error fetching data: " + error);
+    console.error("Error fetching breed list:", error);
   }
 }
 
@@ -97,6 +97,10 @@ async function handleBreedSelect(event) {
     console.log(images); // check API response
     // Clear old carousel items
     clear();
+     if (images.length === 0) {
+      infoDump.innerHTML = `<h2>No images found for this breed.</h2>`;
+      return;
+    }
     // Add each image to carousel
     images.forEach((imgObj) => {
       console.log(imgObj)
@@ -107,7 +111,8 @@ async function handleBreedSelect(event) {
     // const breedResponse = await fetch(`https://api.thecatapi.com/v1/breeds/${breedId}`);
     const breedResponse = await axios.get(`https://api.thecatapi.com/v1/breeds/${breedId}`);
     console.log(breedResponse);
-    const breedInfo = await breedResponse.json();
+    const breedInfo = breedResponse.data; //axios
+    // const breedInfo = await breedResponse.json(); //fetch
     // Breed info in infoDump (safely check)
       infoDump.innerHTML = `
         <h2>${breedInfo.name}</h2>
@@ -140,6 +145,7 @@ async function handleBreedSelect(event) {
  * - As an added challenge, try to do this on your own without referencing the lesson material.
  */
 
+
 /**
  * 6. Next, we'll create a progress bar to indicate the request is in progress.
  * - The progressBar element has already been created for you.
@@ -155,6 +161,7 @@ async function handleBreedSelect(event) {
  *   once or twice per request to this API. This is still a concept worth familiarizing yourself
  *   with for future projects.
  */
+
 
 /**
  * 7. As a final element of progress indication, add the following to your axios interceptors:
@@ -173,7 +180,20 @@ async function handleBreedSelect(event) {
  * - You can call this function by clicking on the heart at the top right of any image.
  */
 export async function favourite(imgId) {
-  // your code here
+  try {
+    const favsResponse = await axios.get('/favourites');
+    const favourites = favsResponse.data;
+    const existing = favourites.find(fav => fav.image_id === imgId);
+    if (existing) {
+      await axios.delete(`/favourites/${existing.id}`);
+      console.log("Unfavourited:", imgId);
+    } else {
+      await axios.post('/favourites', { image_id: imgId });
+      console.log("Favourited:", imgId);
+    }
+  } catch (err) {
+    console.error("Error toggling favourite:", err);
+  }
 }
 
 /**
@@ -185,6 +205,7 @@ export async function favourite(imgId) {
  *    If that isn't in its own function, maybe it should be so you don't have to
  *    repeat yourself in this section.
  */
+
 
 /**
  * 10. Test your site, thoroughly!
